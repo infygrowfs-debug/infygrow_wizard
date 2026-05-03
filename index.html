@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Estimated Monthly Budget</title>
+  <style>
+    :root {
+      --page: #f5f7fa;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --ink: #17202a;
+      --muted: #647280;
+      --line: #d9e1e8;
+      --navy: #243447;
+      --blue: #2f6fba;
+      --green: #1f8a5b;
+      --red: #bd4b3f;
+      --amber: #b56a10;
+      --shadow: 0 18px 44px rgba(23, 32, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at top left, rgba(47, 111, 186, 0.14), transparent 32rem),
+        linear-gradient(180deg, #fbfcfe 0, var(--page) 100%);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.45;
+    }
+
+    button {
+      font: inherit;
+    }
+
+    .page {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 28px 0 44px;
+    }
+
+    .masthead {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 18px;
+      align-items: end;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2.1rem, 4.5vw, 4.8rem);
+      line-height: 0.95;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      max-width: 740px;
+      margin: 12px 0 0;
+      color: var(--muted);
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 42px;
+      padding: 0 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.84);
+      color: var(--muted);
+      font-weight: 850;
+      white-space: nowrap;
+      box-shadow: 0 10px 28px rgba(23, 32, 42, 0.06);
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .kpi {
+      min-height: 136px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+
+    .kpi span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .kpi strong {
+      display: block;
+      margin-top: 12px;
+      font-size: clamp(1.45rem, 2.4vw, 2.25rem);
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi small {
+      display: block;
+      margin-top: 12px;
+      color: var(--muted);
+    }
+
+    .good {
+      color: var(--green);
+    }
+
+    .bad {
+      color: var(--red);
+    }
+
+    .warn {
+      color: var(--amber);
+    }
+
+    .layout {
+      display: grid;
+      gap: 16px;
+    }
+
+    .stack {
+      display: grid;
+      gap: 16px;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.95);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .panel-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(90deg, var(--navy), #31536f);
+      color: white;
+    }
+
+    .panel-title h2 {
+      margin: 0;
+      font-size: 1.02rem;
+    }
+
+    .panel-title p {
+      margin: 3px 0 0;
+      color: rgba(255, 255, 255, 0.76);
+      font-size: 0.88rem;
+    }
+
+    .print-btn {
+      min-height: 36px;
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      color: white;
+      cursor: pointer;
+      font-weight: 850;
+      padding: 0 12px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .upload-input {
+      display: none;
+    }
+
+    .save-note {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--line);
+      background: #fff8ec;
+      color: #7d4a0c;
+      font-weight: 800;
+    }
+
+    .add-toolbar {
+      display: grid;
+      grid-template-columns: minmax(150px, 1fr) minmax(180px, 1.3fr) minmax(120px, 0.8fr) minmax(150px, 1fr) minmax(120px, 0.8fr) auto;
+      gap: 10px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface-soft);
+    }
+
+    .account-toolbar {
+      grid-template-columns: minmax(150px, 1fr) minmax(130px, 0.8fr) minmax(150px, 1fr) minmax(120px, 0.8fr) minmax(120px, 0.8fr) minmax(160px, 1fr) auto;
+    }
+
+    .add-toolbar input,
+    .add-toolbar select,
+    .table-input,
+    .table-select {
+      width: 100%;
+      min-height: 36px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: white;
+      color: var(--ink);
+      font: inherit;
+      outline: none;
+      padding: 0 10px;
+    }
+
+    .add-toolbar input:focus,
+    .add-toolbar select:focus,
+    .table-input:focus,
+    .table-select:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(47, 111, 186, 0.12);
+    }
+
+    .add-btn,
+    .delete-btn {
+      min-height: 36px;
+      border: 0;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 900;
+      padding: 0 12px;
+    }
+
+    .add-btn {
+      background: var(--navy);
+      color: white;
+      white-space: nowrap;
+    }
+
+    .delete-btn {
+      width: 36px;
+      background: #fae9e6;
+      color: #9b3a2f;
+      font-size: 1.1rem;
+      line-height: 1;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .wide {
+      min-width: 1120px;
+    }
+
+    th,
+    td {
+      border-bottom: 1px solid var(--line);
+      padding: 10px 11px;
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    th {
+      background: #edf3f8;
+      color: #33475b;
+      font-size: 0.74rem;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    tbody tr:hover {
+      background: #f8fbfd;
+    }
+
+    .name-cell {
+      font-weight: 850;
+    }
+
+    .amount {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .amount .table-input {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .section-row td {
+      border-top: 1px solid var(--line);
+      background: #f6f9fc;
+      color: #31536f;
+      font-size: 0.78rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .total-row td {
+      background: #f3f8f5;
+      font-weight: 900;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 70px;
+      min-height: 24px;
+      padding: 0 8px;
+      border-radius: 999px;
+      background: #edf2f7;
+      color: #34495e;
+      font-size: 0.78rem;
+      font-weight: 900;
+    }
+
+    .chip.fixed {
+      background: #e8f1fc;
+      color: #235a91;
+    }
+
+    .chip.flexible {
+      background: #eef7ef;
+      color: #246b42;
+    }
+
+    .chip.savings {
+      background: #f4eef9;
+      color: #65458a;
+    }
+
+    .bar-list {
+      padding: 4px 14px 16px;
+    }
+
+    .bar-item {
+      margin-top: 13px;
+    }
+
+    .bar-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      color: var(--muted);
+      font-size: 0.88rem;
+      font-weight: 780;
+    }
+
+    .bar-track {
+      height: 12px;
+      margin-top: 8px;
+      border-radius: 999px;
+      background: #e7edf3;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--blue), var(--green));
+    }
+
+    .split-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      padding: 14px;
+    }
+
+    .split-card {
+      min-height: 104px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface-soft);
+      padding: 13px;
+    }
+
+    .split-card span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .split-card strong {
+      display: block;
+      margin-top: 10px;
+      font-size: 1.28rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .comparison-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.75fr);
+      gap: 16px;
+      margin-top: 16px;
+      align-items: start;
+    }
+
+    .section-heading {
+      margin: 34px 0 16px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 18px;
+      align-items: end;
+    }
+
+    .section-heading h2 {
+      margin: 0;
+      font-size: clamp(1.8rem, 3.4vw, 3.4rem);
+      line-height: 1;
+    }
+
+    .section-heading p {
+      max-width: 760px;
+      margin: 10px 0 0;
+      color: var(--muted);
+    }
+
+    .chart-wrap {
+      padding: 16px;
+    }
+
+    canvas {
+      width: 100%;
+      min-height: 280px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: white;
+    }
+
+    @media (max-width: 920px) {
+      .masthead {
+        grid-template-columns: 1fr;
+      }
+
+      .kpis,
+      .split-grid,
+      .bottom-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .section-heading {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .page {
+        width: min(100% - 20px, 1180px);
+        padding-top: 18px;
+      }
+
+      .kpis,
+      .split-grid,
+      .bottom-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .panel-title {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .add-toolbar {
+        grid-template-columns: 1fr;
+      }
+
+      .account-toolbar {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media print {
+      body {
+        background: white;
+      }
+
+      .page {
+        width: 100%;
+        padding: 0;
+      }
+
+      .panel,
+      .kpi {
+        box-shadow: none;
+      }
+
+      .print-btn {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="masthead">
+      <div>
+        <h1>Estimated Monthly Budget</h1>
+        <p class="subtitle">A clean household budget estimate using common monthly categories and planning buckets.</p>
+      </div>
+      <div class="pill">Monthly Estimate</div>
+    </header>
+
+    <section class="kpis" aria-label="Estimated budget totals">
+      <article class="kpi">
+        <span>Monthly Income</span>
+        <strong id="incomeTotal">$0.00</strong>
+        <small>Expected take-home income</small>
+      </article>
+      <article class="kpi">
+        <span>Planned Spending</span>
+        <strong id="spendingTotal">$0.00</strong>
+        <small>Fixed and flexible expenses</small>
+      </article>
+      <article class="kpi">
+        <span>Savings Goal</span>
+        <strong id="savingsTotal">$0.00</strong>
+        <small>Emergency fund, investing, and sinking funds</small>
+      </article>
+      <article class="kpi">
+        <span>Left Over</span>
+        <strong id="leftoverTotal">$0.00</strong>
+        <small>Income after planned outflow</small>
+      </article>
+    </section>
+
+    <section class="layout">
+      <div class="panel">
+        <div class="panel-title">
+          <div>
+            <h2>Budget Categories</h2>
+            <p>Common monthly fields for a household budget estimate.</p>
+          </div>
+          <div class="actions">
+            <button class="print-btn" id="savePdf" type="button">Save PDF</button>
+            <label class="print-btn" for="uploadPdf">Upload PDF</label>
+            <input class="upload-input" id="uploadPdf" type="file" accept="application/pdf">
+            <button class="print-btn" type="button" onclick="window.print()">Print</button>
+          </div>
+        </div>
+        <div class="save-note">File will be saved to Downloads folder as PDF.</div>
+        <form class="add-toolbar" id="addRowForm">
+          <select id="newGroup" aria-label="Category group"></select>
+          <input id="newCategory" aria-label="New category name" type="text" placeholder="New budget item" required>
+          <select id="newType" aria-label="Budget type">
+            <option>Fixed</option>
+            <option>Flexible</option>
+            <option>Savings</option>
+            <option>Income</option>
+          </select>
+          <select id="newAccountFrom" aria-label="Account From"></select>
+          <input id="newAmount" aria-label="Estimated amount" type="number" min="0" step="0.01" placeholder="Amount" required>
+          <button class="add-btn" type="submit">Add Row</button>
+        </form>
+        <div class="table-scroll">
+          <table class="wide" aria-label="Estimated monthly budget categories">
+            <thead>
+              <tr>
+                <th>Group</th>
+                <th>Category</th>
+                <th>Type</th>
+                <th>Account From</th>
+                <th class="amount">Estimated Amount</th>
+                <th class="amount">% of Income</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="budgetRows"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <section class="bottom-grid">
+        <section class="panel">
+          <div class="panel-title">
+            <div>
+              <h2>Category Mix</h2>
+              <p>Estimated budget grouped by major bucket.</p>
+            </div>
+          </div>
+          <div class="bar-list" id="groupBars"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title">
+            <div>
+              <h2>Budget Graph</h2>
+              <p>Bar chart by major budget group.</p>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="barChart" width="900" height="360" aria-label="Budget bar chart"></canvas>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title">
+            <div>
+              <h2>Planning Split</h2>
+              <p>Simple view of fixed, flexible, and savings allocation.</p>
+            </div>
+          </div>
+          <div class="split-grid">
+            <div class="split-card">
+              <span>Fixed</span>
+              <strong id="fixedTotal">$0.00</strong>
+            </div>
+            <div class="split-card">
+              <span>Flexible</span>
+              <strong id="flexibleTotal">$0.00</strong>
+            </div>
+            <div class="split-card">
+              <span>Savings</span>
+              <strong id="savingBucketTotal">$0.00</strong>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-title">
+            <div>
+              <h2>Planning Graph</h2>
+              <p>Fixed, flexible, and savings split.</p>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="donutChart" width="900" height="360" aria-label="Budget split chart"></canvas>
+          </div>
+        </section>
+      </section>
+    </section>
+
+    <section class="section-heading" aria-label="Accounts setup heading">
+      <div>
+        <h2>Accounts</h2>
+        <p>Add the accounts used for income deposits, paying expenses, savings transfers, debt payments, and investments.</p>
+      </div>
+      <div class="pill">Editable Accounts</div>
+    </section>
+
+    <section class="kpis" aria-label="Account summary">
+      <article class="kpi">
+        <span>Total Accounts</span>
+        <strong id="accountCount">0</strong>
+        <small>Accounts in this plan</small>
+      </article>
+      <article class="kpi">
+        <span>Payment Accounts</span>
+        <strong id="paymentAccountCount">0</strong>
+        <small>Used to pay monthly expenses</small>
+      </article>
+      <article class="kpi">
+        <span>Savings Accounts</span>
+        <strong id="savingsAccountCount">0</strong>
+        <small>Used for savings and reserves</small>
+      </article>
+      <article class="kpi">
+        <span>Tracked Balance</span>
+        <strong id="accountBalanceTotal">$0.00</strong>
+        <small>Optional current balances</small>
+      </article>
+    </section>
+
+    <section class="panel">
+      <div class="panel-title">
+        <div>
+          <h2>Account List</h2>
+          <p>Track account type, purpose, owner, balance, and notes.</p>
+        </div>
+      </div>
+      <form class="add-toolbar account-toolbar" id="addAccountForm">
+        <input id="newAccountName" aria-label="Account name" type="text" placeholder="Account name" required>
+        <select id="newAccountType" aria-label="Account type"></select>
+        <select id="newAccountPurpose" aria-label="Account purpose"></select>
+        <input id="newAccountOwner" aria-label="Account owner" type="text" placeholder="Owner">
+        <input id="newAccountBalance" aria-label="Account balance" type="number" step="0.01" placeholder="Balance">
+        <input id="newAccountNotes" aria-label="Account notes" type="text" placeholder="Notes">
+        <button class="add-btn" type="submit">Add Account</button>
+      </form>
+      <div class="table-scroll">
+        <table class="wide" aria-label="Accounts used for budget activity">
+          <thead>
+            <tr>
+              <th>Account</th>
+              <th>Type</th>
+              <th>Purpose</th>
+              <th>Owner</th>
+              <th class="amount">Balance</th>
+              <th>Notes</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="accountRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="comparison-grid" aria-label="Account wise comparison">
+      <section class="panel">
+        <div class="panel-title">
+          <div>
+            <h2>Account Wise Comparison</h2>
+          <p>Income, expenses, planned balance, tracked balance, and expense variance by account.</p>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table class="wide" aria-label="Account wise income expenses balance comparison">
+            <thead>
+              <tr>
+                <th>Account</th>
+                <th>Type</th>
+                <th class="amount">Income</th>
+                <th class="amount">Expenses</th>
+                <th class="amount">Planned Balance</th>
+                <th class="amount">Tracked Balance</th>
+                <th class="amount">Variance</th>
+              </tr>
+            </thead>
+            <tbody id="accountComparisonRows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-title">
+          <div>
+            <h2>Account Variance Graph</h2>
+          <p>Variance is calculated as expenses minus tracked balance.</p>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="accountVarianceChart" width="900" height="360" aria-label="Account variance chart"></canvas>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const defaultBudget = [
+      { group: "Income", category: "Take-home pay", type: "Income", accountFrom: "Primary Checking", amount: 10945 },
+      { group: "Income", category: "Rental or passive income", type: "Income", accountFrom: "Primary Checking", amount: 4100 },
+      { group: "Housing", category: "Mortgage or rent", type: "Fixed", accountFrom: "Expense Credit Card", amount: 6319.08 },
+      { group: "Housing", category: "HOA or property fees", type: "Fixed", accountFrom: "Expense Credit Card", amount: 240 },
+      { group: "Utilities", category: "Electricity", type: "Flexible", accountFrom: "Expense Credit Card", amount: 225 },
+      { group: "Utilities", category: "Water, city, and trash", type: "Flexible", accountFrom: "Expense Credit Card", amount: 110 },
+      { group: "Utilities", category: "Gas", type: "Flexible", accountFrom: "Expense Credit Card", amount: 130 },
+      { group: "Utilities", category: "Internet", type: "Fixed", accountFrom: "Expense Credit Card", amount: 75 },
+      { group: "Utilities", category: "Mobile phone", type: "Fixed", accountFrom: "Expense Credit Card", amount: 184 },
+      { group: "Food", category: "Groceries", type: "Flexible", accountFrom: "Expense Credit Card", amount: 1300 },
+      { group: "Food", category: "Restaurants and entertainment", type: "Flexible", accountFrom: "Expense Credit Card", amount: 350 },
+      { group: "Transportation", category: "Fuel", type: "Flexible", accountFrom: "Expense Credit Card", amount: 240 },
+      { group: "Transportation", category: "Car payment or maintenance", type: "Fixed", accountFrom: "Expense Credit Card", amount: 100 },
+      { group: "Insurance", category: "Car insurance", type: "Fixed", accountFrom: "Expense Credit Card", amount: 125 },
+      { group: "Insurance", category: "Umbrella insurance", type: "Fixed", accountFrom: "Expense Credit Card", amount: 60 },
+      { group: "Kids", category: "Activities", type: "Flexible", accountFrom: "Expense Credit Card", amount: 289 },
+      { group: "Savings", category: "Life insurance", type: "Savings", accountFrom: "Emergency Savings", amount: 1091 },
+      { group: "Savings", category: "Emergency fund", type: "Savings", accountFrom: "Emergency Savings", amount: 3200 },
+      { group: "Savings", category: "General savings", type: "Savings", accountFrom: "Emergency Savings", amount: 1106.92 },
+      { group: "Savings", category: "Investments", type: "Savings", accountFrom: "Investment Account", amount: 0 }
+    ];
+
+    const groups = ["Income", "Housing", "Utilities", "Food", "Transportation", "Insurance", "Kids", "Debt", "Personal", "Savings", "Other"];
+    const accountTypes = ["Checking", "Savings", "Credit Card", "Loan", "Cash", "Investment", "Other"];
+    const accountPurposes = ["Income Deposit", "Pay Expenses", "Savings", "Debt Payment", "Investment", "Emergency Fund", "Other"];
+    const storageKey = "common-estimated-monthly-budget-v1";
+    const accountStorageKey = "monthly-budget-accounts-v1";
+    let budget = loadBudget();
+    const defaultAccounts = [
+      { name: "Primary Checking", type: "Checking", purpose: "Income Deposit", owner: "Household", balance: 0, notes: "Salary deposit and monthly bills" },
+      { name: "Expense Credit Card", type: "Credit Card", purpose: "Pay Expenses", owner: "Household", balance: 0, notes: "Groceries, utilities, subscriptions" },
+      { name: "Emergency Savings", type: "Savings", purpose: "Emergency Fund", owner: "Household", balance: 0, notes: "Emergency reserve" },
+      { name: "Investment Account", type: "Investment", purpose: "Investment", owner: "Household", balance: 0, notes: "Long-term savings" }
+    ];
+    let accounts = loadAccounts();
+
+    const money = new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+
+    function escapeAttr(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("\"", "&quot;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;");
+    }
+
+    function pdfEscape(value) {
+      return String(value).replaceAll("\\", "\\\\").replaceAll("(", "\\(").replaceAll(")", "\\)");
+    }
+
+    function encodeBudgetPayload() {
+      const bytes = new TextEncoder().encode(JSON.stringify({ budget, accounts }));
+      let binary = "";
+      bytes.forEach((byte) => binary += String.fromCharCode(byte));
+      return btoa(binary);
+    }
+
+    function decodeBudgetPayload(encoded) {
+      const binary = atob(encoded);
+      const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+      return JSON.parse(new TextDecoder().decode(bytes));
+    }
+
+    function loadBudget() {
+      const saved = localStorage.getItem(storageKey);
+      return saved ? JSON.parse(saved) : defaultBudget;
+    }
+
+    function saveBudget() {
+      localStorage.setItem(storageKey, JSON.stringify(budget));
+    }
+
+    function loadAccounts() {
+      const saved = localStorage.getItem(accountStorageKey);
+      return saved ? JSON.parse(saved) : defaultAccounts;
+    }
+
+    function saveAccounts() {
+      localStorage.setItem(accountStorageKey, JSON.stringify(accounts));
+    }
+
+    function typeClass(type) {
+      if (type === "Fixed") return "fixed";
+      if (type === "Savings") return "savings";
+      return "flexible";
+    }
+
+    function sumBy(predicate) {
+      return budget.filter(predicate).reduce((sum, row) => sum + row.amount, 0);
+    }
+
+    function totalIncome() {
+      return sumBy((row) => row.type === "Income");
+    }
+
+    function groupTotals() {
+      const groups = new Map();
+      budget
+        .filter((row) => row.type !== "Income")
+        .forEach((row) => groups.set(row.group, (groups.get(row.group) || 0) + row.amount));
+      return [...groups.entries()].map(([group, amount]) => ({ group, amount }));
+    }
+
+    function groupOptions(selected) {
+      return groups.map((group) => `<option value="${group}" ${group === selected ? "selected" : ""}>${group}</option>`).join("");
+    }
+
+    function typeOptions(selected) {
+      return ["Fixed", "Flexible", "Savings", "Income"]
+        .map((type) => `<option value="${type}" ${type === selected ? "selected" : ""}>${type}</option>`)
+        .join("");
+    }
+
+    function options(values, selected) {
+      return values.map((value) => `<option value="${value}" ${value === selected ? "selected" : ""}>${value}</option>`).join("");
+    }
+
+    function defaultAccountFor(type) {
+      const purpose = type === "Income" ? "Income Deposit" : type === "Savings" ? "Savings" : "Pay Expenses";
+      const match = accounts.find((account) => account.purpose === purpose) || accounts[0];
+      return match ? match.name : "";
+    }
+
+    function accountOptions(selected) {
+      const names = accounts.map((account) => account.name);
+      if (selected && !names.includes(selected)) names.push(selected);
+      return names.map((name) => `<option value="${escapeAttr(name)}" ${name === selected ? "selected" : ""}>${name}</option>`).join("");
+    }
+
+    function normalizeBudgetAccounts() {
+      budget.forEach((row) => {
+        if (!row.accountFrom) row.accountFrom = defaultAccountFor(row.type);
+      });
+    }
+
+    function renderRows() {
+      let lastGroup = "";
+      const rows = [];
+      const income = totalIncome();
+      normalizeBudgetAccounts();
+
+      budget.forEach((row, index) => {
+        if (row.group !== lastGroup) {
+          rows.push(`<tr class="section-row"><td colspan="7">${row.group}</td></tr>`);
+          lastGroup = row.group;
+        }
+
+        const percent = income ? `${Math.round((row.amount / income) * 100)}%` : "0%";
+        rows.push(`
+          <tr>
+            <td>
+              <select class="table-select" data-index="${index}" data-field="group" aria-label="Group">
+                ${groupOptions(row.group)}
+              </select>
+            </td>
+            <td class="name-cell">
+              <input class="table-input" data-index="${index}" data-field="category" aria-label="Category" value="${escapeAttr(row.category)}">
+            </td>
+            <td>
+              <select class="table-select" data-index="${index}" data-field="type" aria-label="Type">
+                ${typeOptions(row.type)}
+              </select>
+            </td>
+            <td>
+              <select class="table-select" data-index="${index}" data-field="accountFrom" aria-label="Account From">
+                ${accountOptions(row.accountFrom)}
+              </select>
+            </td>
+            <td class="amount">
+              <input class="table-input" data-index="${index}" data-field="amount" aria-label="Amount" type="number" min="0" step="0.01" value="${row.amount}">
+            </td>
+            <td class="amount">${percent}</td>
+            <td><button class="delete-btn" data-delete="${index}" type="button" aria-label="Delete row">&times;</button></td>
+          </tr>
+        `);
+      });
+
+      const outflow = sumBy((row) => row.type !== "Income");
+      rows.push(`<tr class="total-row"><td colspan="4">Monthly Income</td><td class="amount">${money.format(income)}</td><td class="amount">100%</td><td></td></tr>`);
+      rows.push(`<tr class="total-row"><td colspan="4">Planned Spending + Savings</td><td class="amount">${money.format(outflow)}</td><td class="amount">${income ? Math.round((outflow / income) * 100) : 0}%</td><td></td></tr>`);
+      rows.push(`<tr class="total-row"><td colspan="4">Left Over</td><td class="amount ${income - outflow >= 0 ? "good" : "bad"}">${money.format(income - outflow)}</td><td class="amount">${income ? Math.round(((income - outflow) / income) * 100) : 0}%</td><td></td></tr>`);
+
+      document.querySelector("#budgetRows").innerHTML = rows.join("");
+    }
+
+    function renderSummary() {
+      const income = totalIncome();
+      const fixed = sumBy((row) => row.type === "Fixed");
+      const flexible = sumBy((row) => row.type === "Flexible");
+      const savings = sumBy((row) => row.type === "Savings");
+      const spending = fixed + flexible;
+      const outflow = spending + savings;
+      const leftOver = income - outflow;
+
+      document.querySelector("#incomeTotal").textContent = money.format(income);
+      document.querySelector("#spendingTotal").textContent = money.format(spending);
+      document.querySelector("#savingsTotal").textContent = money.format(savings);
+      document.querySelector("#leftoverTotal").textContent = money.format(leftOver);
+      document.querySelector("#leftoverTotal").className = leftOver >= 0 ? "good" : "bad";
+      document.querySelector("#fixedTotal").textContent = money.format(fixed);
+      document.querySelector("#flexibleTotal").textContent = money.format(flexible);
+      document.querySelector("#savingBucketTotal").textContent = money.format(savings);
+    }
+
+    function renderBars() {
+      const outflow = sumBy((row) => row.type !== "Income");
+      document.querySelector("#groupBars").innerHTML = groupTotals()
+        .sort((a, b) => b.amount - a.amount)
+        .map((row) => {
+          const percent = outflow ? Math.round((row.amount / outflow) * 100) : 0;
+          return `
+            <div class="bar-item">
+              <div class="bar-meta">
+                <span>${row.group}</span>
+                <span>${money.format(row.amount)} · ${percent}%</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill" style="width: ${percent}%"></div></div>
+            </div>
+          `;
+        }).join("");
+    }
+
+    function drawBarChart() {
+      const canvas = document.querySelector("#barChart");
+      const ctx = canvas.getContext("2d");
+      const rows = groupTotals().sort((a, b) => b.amount - a.amount);
+      const max = Math.max(...rows.map((row) => row.amount), 1);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#17202a";
+      ctx.font = "700 20px system-ui";
+      ctx.fillText("Budget by Category", 32, 42);
+      rows.forEach((row, index) => {
+        const y = 78 + index * 40;
+        const width = Math.round((row.amount / max) * 520);
+        ctx.fillStyle = "#647280";
+        ctx.font = "700 14px system-ui";
+        ctx.fillText(row.group, 32, y + 18);
+        ctx.fillStyle = "#e7edf3";
+        ctx.fillRect(190, y, 540, 22);
+        ctx.fillStyle = "#2f6fba";
+        ctx.fillRect(190, y, width, 22);
+        ctx.fillStyle = "#17202a";
+        ctx.textAlign = "right";
+        ctx.fillText(money.format(row.amount), 855, y + 17);
+        ctx.textAlign = "left";
+      });
+    }
+
+    function drawDonutChart() {
+      const canvas = document.querySelector("#donutChart");
+      const ctx = canvas.getContext("2d");
+      const fixed = sumBy((row) => row.type === "Fixed");
+      const flexible = sumBy((row) => row.type === "Flexible");
+      const savings = sumBy((row) => row.type === "Savings");
+      const rows = [
+        { label: "Fixed", amount: fixed, color: "#2f6fba" },
+        { label: "Flexible", amount: flexible, color: "#1f8a5b" },
+        { label: "Savings", amount: savings, color: "#7b4fa3" }
+      ];
+      const total = fixed + flexible + savings || 1;
+      let angle = -Math.PI / 2;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      rows.forEach((row) => {
+        const slice = (row.amount / total) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(230, 185);
+        ctx.arc(230, 185, 112, angle, angle + slice);
+        ctx.closePath();
+        ctx.fillStyle = row.color;
+        ctx.fill();
+        angle += slice;
+      });
+      ctx.beginPath();
+      ctx.arc(230, 185, 62, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.fillStyle = "#17202a";
+      ctx.font = "800 18px system-ui";
+      ctx.fillText("Planning Split", 32, 42);
+      rows.forEach((row, index) => {
+        const y = 118 + index * 50;
+        const percent = Math.round((row.amount / total) * 100);
+        ctx.fillStyle = row.color;
+        ctx.fillRect(470, y, 18, 18);
+        ctx.fillStyle = "#17202a";
+        ctx.font = "800 16px system-ui";
+        ctx.fillText(row.label, 502, y + 15);
+        ctx.fillStyle = "#647280";
+        ctx.font = "700 14px system-ui";
+        ctx.fillText(`${money.format(row.amount)} · ${percent}%`, 502, y + 36);
+      });
+    }
+
+    function renderCharts() {
+      drawBarChart();
+      drawDonutChart();
+    }
+
+    function renderAccountRows() {
+      document.querySelector("#accountRows").innerHTML = accounts.map((account, index) => `
+        <tr>
+          <td class="name-cell">
+            <input class="table-input" data-account-index="${index}" data-field="name" aria-label="Account name" value="${escapeAttr(account.name)}">
+          </td>
+          <td>
+            <select class="table-select" data-account-index="${index}" data-field="type" aria-label="Account type">
+              ${options(accountTypes, account.type)}
+            </select>
+          </td>
+          <td>
+            <select class="table-select" data-account-index="${index}" data-field="purpose" aria-label="Account purpose">
+              ${options(accountPurposes, account.purpose)}
+            </select>
+          </td>
+          <td>
+            <input class="table-input" data-account-index="${index}" data-field="owner" aria-label="Account owner" value="${escapeAttr(account.owner)}">
+          </td>
+          <td class="amount">
+            <input class="table-input" data-account-index="${index}" data-field="balance" aria-label="Account balance" type="number" step="0.01" value="${account.balance}">
+          </td>
+          <td>
+            <input class="table-input" data-account-index="${index}" data-field="notes" aria-label="Account notes" value="${escapeAttr(account.notes)}">
+          </td>
+          <td><button class="delete-btn" data-account-delete="${index}" type="button" aria-label="Delete account">&times;</button></td>
+        </tr>
+      `).join("");
+    }
+
+    function renderAccountSummary() {
+      const paymentCount = accounts.filter((account) => account.purpose === "Pay Expenses").length;
+      const savingsCount = accounts.filter((account) => ["Savings", "Emergency Fund", "Investment"].includes(account.purpose)).length;
+      const balance = accounts.reduce((sum, account) => sum + (Number(account.balance) || 0), 0);
+      document.querySelector("#accountCount").textContent = accounts.length;
+      document.querySelector("#paymentAccountCount").textContent = paymentCount;
+      document.querySelector("#savingsAccountCount").textContent = savingsCount;
+      document.querySelector("#accountBalanceTotal").textContent = money.format(balance);
+    }
+
+    function accountComparisons() {
+      const names = [...new Set([
+        ...accounts.map((account) => account.name),
+        ...budget.map((row) => row.accountFrom).filter(Boolean)
+      ])];
+
+      return names.map((name) => {
+        const account = accounts.find((item) => item.name === name);
+        const income = budget
+          .filter((row) => row.accountFrom === name && row.type === "Income")
+          .reduce((sum, row) => sum + row.amount, 0);
+        const expenses = budget
+          .filter((row) => row.accountFrom === name && row.type !== "Income")
+          .reduce((sum, row) => sum + row.amount, 0);
+        const plannedBalance = income - expenses;
+        const trackedBalance = account ? Number(account.balance) || 0 : 0;
+        return {
+          name,
+          type: account ? account.type : "Unlisted",
+          income,
+          expenses,
+          plannedBalance,
+          trackedBalance,
+          variance: expenses - trackedBalance
+        };
+      });
+    }
+
+    function renderAccountComparison() {
+      const rows = accountComparisons();
+      document.querySelector("#accountComparisonRows").innerHTML = rows.map((row) => `
+        <tr>
+          <td class="name-cell">${row.name}</td>
+          <td>${row.type}</td>
+          <td class="amount good">${money.format(row.income)}</td>
+          <td class="amount bad">${money.format(row.expenses)}</td>
+          <td class="amount ${row.plannedBalance >= 0 ? "good" : "bad"}">${money.format(row.plannedBalance)}</td>
+          <td class="amount">${money.format(row.trackedBalance)}</td>
+          <td class="amount ${row.variance >= 0 ? "good" : "bad"}">${money.format(row.variance)}</td>
+        </tr>
+      `).join("");
+      drawAccountVarianceChart(rows);
+    }
+
+    function drawAccountVarianceChart(rows = accountComparisons()) {
+      const canvas = document.querySelector("#accountVarianceChart");
+      const ctx = canvas.getContext("2d");
+      const max = Math.max(...rows.flatMap((row) => [Math.abs(row.plannedBalance), Math.abs(row.trackedBalance), Math.abs(row.variance)]), 1);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#17202a";
+      ctx.font = "800 18px system-ui";
+      ctx.fillText("Account Balance vs Variance", 32, 42);
+      rows.slice(0, 6).forEach((row, index) => {
+        const y = 78 + index * 42;
+        const plannedWidth = Math.round((Math.abs(row.plannedBalance) / max) * 230);
+        const trackedWidth = Math.round((Math.abs(row.trackedBalance) / max) * 230);
+        ctx.fillStyle = "#647280";
+        ctx.font = "700 13px system-ui";
+        ctx.fillText(row.name, 32, y + 16);
+        ctx.fillStyle = "#dbe7f5";
+        ctx.fillRect(250, y, plannedWidth, 12);
+        ctx.fillStyle = "#2f6fba";
+        ctx.fillRect(250, y + 17, trackedWidth, 12);
+        ctx.fillStyle = row.variance >= 0 ? "#1f8a5b" : "#bd4b3f";
+        ctx.textAlign = "right";
+        ctx.fillText(money.format(row.variance), 855, y + 22);
+        ctx.textAlign = "left";
+      });
+      ctx.fillStyle = "#2f6fba";
+      ctx.fillRect(32, 328, 14, 14);
+      ctx.fillStyle = "#17202a";
+      ctx.font = "700 13px system-ui";
+      ctx.fillText("Tracked balance", 54, 340);
+      ctx.fillStyle = "#dbe7f5";
+      ctx.fillRect(190, 328, 14, 14);
+      ctx.fillStyle = "#17202a";
+      ctx.fillText("Planned balance", 212, 340);
+    }
+
+    function renderAccounts() {
+      renderAccountRows();
+      renderAccountSummary();
+      renderAccountComparison();
+      saveAccounts();
+    }
+
+    function buildPdf() {
+      const income = totalIncome();
+      const fixed = sumBy((row) => row.type === "Fixed");
+      const flexible = sumBy((row) => row.type === "Flexible");
+      const savings = sumBy((row) => row.type === "Savings");
+      const outflow = fixed + flexible + savings;
+      const payload = encodeBudgetPayload();
+      const reportLines = [
+        "Estimated Monthly Budget",
+        `Monthly Income: ${money.format(income)}`,
+        `Planned Spending: ${money.format(fixed + flexible)}`,
+        `Savings Goal: ${money.format(savings)}`,
+        `Left Over: ${money.format(income - outflow)}`,
+        "",
+        "Budget Entries:",
+        ...budget.map((row) => `${row.group} - ${row.category} - ${row.type} - ${row.accountFrom || ""} - ${money.format(row.amount)}`),
+        "",
+        "Accounts:",
+        ...accounts.map((account) => `${account.name} - ${account.type} - ${account.purpose} - ${account.owner}`)
+      ].slice(0, 42);
+      const textCommands = [
+        "BT",
+        "/F1 18 Tf",
+        "50 790 Td",
+        ...reportLines.flatMap((line, index) => [
+          index === 1 ? "/F1 10 Tf" : "",
+          `(${pdfEscape(line)}) Tj`,
+          "0 -17 Td"
+        ]).filter(Boolean),
+        "ET"
+      ].join("\n");
+      const streamLength = new TextEncoder().encode(textCommands).length;
+      const objects = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        `<< /Length ${streamLength} >>\nstream\n${textCommands}\nendstream`
+      ];
+      let pdf = `%PDF-1.4\n% Estimated Monthly Budget\n% BUDGET_DATA_BASE64:${payload}\n`;
+      const offsets = [0];
+      objects.forEach((object, index) => {
+        offsets.push(new TextEncoder().encode(pdf).length);
+        pdf += `${index + 1} 0 obj\n${object}\nendobj\n`;
+      });
+      const xref = new TextEncoder().encode(pdf).length;
+      pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+      offsets.slice(1).forEach((offset) => {
+        pdf += `${String(offset).padStart(10, "0")} 00000 n \n`;
+      });
+      pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+      return pdf;
+    }
+
+    function savePdf() {
+      const blob = new Blob([buildPdf()], { type: "application/pdf" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "Estimated-Monthly-Budget.pdf";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(link.href);
+    }
+
+    async function uploadPdf(file) {
+      const text = await file.text();
+      const match = text.match(/% BUDGET_DATA_BASE64:([A-Za-z0-9+/=]+)/);
+      if (!match) {
+        alert("This PDF does not include saved budget entries from this page.");
+        return;
+      }
+      const payload = decodeBudgetPayload(match[1]);
+      if (!payload.budget || !Array.isArray(payload.budget)) {
+        alert("The uploaded PDF budget data could not be read.");
+        return;
+      }
+      budget = payload.budget;
+      accounts = Array.isArray(payload.accounts) ? payload.accounts : accounts;
+      renderAll();
+    }
+
+    function renderGroupPicker() {
+      document.querySelector("#newGroup").innerHTML = groupOptions("Other");
+      document.querySelector("#newAccountFrom").innerHTML = accountOptions(defaultAccountFor("Fixed"));
+      document.querySelector("#newAccountType").innerHTML = options(accountTypes, "Checking");
+      document.querySelector("#newAccountPurpose").innerHTML = options(accountPurposes, "Pay Expenses");
+    }
+
+    function renderAll() {
+      budget.sort((a, b) => groups.indexOf(a.group) - groups.indexOf(b.group));
+      renderRows();
+      renderSummary();
+      renderBars();
+      renderCharts();
+      renderAccounts();
+      saveBudget();
+    }
+
+    document.querySelector("#budgetRows").addEventListener("input", (event) => {
+      const index = Number(event.target.dataset.index);
+      const field = event.target.dataset.field;
+      if (!field) return;
+      budget[index][field] = field === "amount" ? Number(event.target.value) || 0 : event.target.value;
+      renderSummary();
+      renderBars();
+      renderCharts();
+      renderAccountComparison();
+      saveBudget();
+    });
+
+    document.querySelector("#budgetRows").addEventListener("change", (event) => {
+      const index = Number(event.target.dataset.index);
+      const field = event.target.dataset.field;
+      if (!field) return;
+      budget[index][field] = field === "amount" ? Number(event.target.value) || 0 : event.target.value;
+      renderAll();
+    });
+
+    document.querySelector("#budgetRows").addEventListener("click", (event) => {
+      const index = event.target.dataset.delete;
+      if (index === undefined) return;
+      budget.splice(Number(index), 1);
+      renderAll();
+    });
+
+    document.querySelector("#addRowForm").addEventListener("submit", (event) => {
+      event.preventDefault();
+      budget.push({
+        group: document.querySelector("#newGroup").value,
+        category: document.querySelector("#newCategory").value.trim() || "New budget item",
+        type: document.querySelector("#newType").value,
+        accountFrom: document.querySelector("#newAccountFrom").value,
+        amount: Number(document.querySelector("#newAmount").value) || 0
+      });
+      event.target.reset();
+      document.querySelector("#newGroup").value = "Other";
+      document.querySelector("#newAccountFrom").value = defaultAccountFor("Fixed");
+      renderAll();
+    });
+
+    document.querySelector("#accountRows").addEventListener("input", (event) => {
+      const index = Number(event.target.dataset.accountIndex);
+      const field = event.target.dataset.field;
+      if (!field) return;
+      accounts[index][field] = field === "balance" ? Number(event.target.value) || 0 : event.target.value;
+      renderAccountSummary();
+      renderAccountComparison();
+      saveAccounts();
+    });
+
+    document.querySelector("#accountRows").addEventListener("change", (event) => {
+      const index = Number(event.target.dataset.accountIndex);
+      const field = event.target.dataset.field;
+      if (!field) return;
+      accounts[index][field] = field === "balance" ? Number(event.target.value) || 0 : event.target.value;
+      renderAccounts();
+      renderRows();
+    });
+
+    document.querySelector("#accountRows").addEventListener("click", (event) => {
+      const index = event.target.dataset.accountDelete;
+      if (index === undefined) return;
+      accounts.splice(Number(index), 1);
+      renderAccounts();
+    });
+
+    document.querySelector("#addAccountForm").addEventListener("submit", (event) => {
+      event.preventDefault();
+      accounts.push({
+        name: document.querySelector("#newAccountName").value.trim() || "New account",
+        type: document.querySelector("#newAccountType").value,
+        purpose: document.querySelector("#newAccountPurpose").value,
+        owner: document.querySelector("#newAccountOwner").value.trim() || "Household",
+        balance: Number(document.querySelector("#newAccountBalance").value) || 0,
+        notes: document.querySelector("#newAccountNotes").value.trim()
+      });
+      event.target.reset();
+      document.querySelector("#newAccountType").value = "Checking";
+      document.querySelector("#newAccountPurpose").value = "Pay Expenses";
+      renderAccounts();
+      renderGroupPicker();
+      renderRows();
+    });
+
+    document.querySelector("#savePdf").addEventListener("click", savePdf);
+
+    document.querySelector("#uploadPdf").addEventListener("change", (event) => {
+      const [file] = event.target.files;
+      if (!file) return;
+      uploadPdf(file);
+      event.target.value = "";
+    });
+
+    renderGroupPicker();
+    renderRows();
+    renderSummary();
+    renderBars();
+    renderCharts();
+    renderAccounts();
+    saveBudget();
+  </script>
+</body>
+</html>
